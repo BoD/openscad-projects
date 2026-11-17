@@ -33,11 +33,16 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.jraf.k2o.dsl.openScad
 import org.jraf.k2o.projects.TMP_FOLDER
+import org.jraf.k2o.shapes.ExtrudedRoundedSquare
+import org.jraf.k2o.shapes.TetrisLogo
 import org.jraf.k2o.stdlib.Cube
 import org.jraf.k2o.stdlib.color
 import org.jraf.k2o.stdlib.difference
+import org.jraf.k2o.stdlib.rotate
 import org.jraf.k2o.stdlib.translate
 import org.jraf.k2o.stdlib.union
+import org.jraf.k2o.units.Angle.Companion.deg
+import org.jraf.k2o.units.Length.Companion.cm
 import org.jraf.k2o.units.Length.Companion.mm
 
 @Composable
@@ -49,12 +54,12 @@ private fun PhoneGamepadHolder() {
   val phoneSizeWithKickstandZ = 14.9.mm
 
   val gamepadSizeX = 72.1.mm
-  val gamepadSizeY = 41.8.mm
+  val gamepadSizeY = 42.8.mm
   val gamepadSizeZ = 12.1.mm
 
   val phoneGamepadSeparatorSizeY = 1.mm
 
-  val holderThickness = 1.mm
+  val holderThickness = 1.4.mm
 
   val holderSizeX = maxOf(phoneSizeX, gamepadSizeX) + holderThickness * 2
   val holderSizeY = gamepadSizeY + phoneGamepadSeparatorSizeY + 44.mm + holderThickness
@@ -93,10 +98,12 @@ private fun PhoneGamepadHolder() {
           y = gamepadWindowBorderBottom,
           z = holderSizeZ - holderThickness * 2,
         ) {
-          Cube(
+          ExtrudedRoundedSquare(
             x = gamepadSizeX - gamepadWindowBorderRight + (holderSizeX - gamepadSizeX) / 2,
             y = gamepadSizeY - gamepadWindowBorderTop - gamepadWindowBorderBottom,
             z = holderThickness * 4,
+            topRightRadius = 2.mm,
+            bottomRightRadius = 2.mm,
           )
         }
 
@@ -107,10 +114,11 @@ private fun PhoneGamepadHolder() {
           y = gamepadSizeY + phoneGamepadSeparatorSizeY + phoneWindowBorderBottom,
           z = holderSizeZ - holderThickness * 2,
         ) {
-          Cube(
+          ExtrudedRoundedSquare(
             x = phoneSizeX - phoneWindowBorderRight,
-            y = holderSizeY - gamepadSizeY - phoneGamepadSeparatorSizeY - phoneWindowBorderBottom,
+            y = holderSizeY - gamepadSizeY - phoneGamepadSeparatorSizeY - phoneWindowBorderBottom + holderThickness,
             z = holderThickness * 4,
+            bottomRightRadius = 2.mm,
           )
         }
       }
@@ -223,26 +231,87 @@ private fun PhoneGamepadHolder() {
           )
         }
       }
+
+      // Bottom part for a better grip
+      val bottomPartSizeY = 1.cm
+      translate(
+        y = -bottomPartSizeY,
+      ) {
+        color("orange") {
+          ExtrudedRoundedSquare(
+            x = holderSizeX,
+            y = bottomPartSizeY,
+            z = holderSizeZ,
+            bottomLeftRadius = bottomPartSizeY,
+            bottomRightRadius = bottomPartSizeY,
+          )
+        }
+      }
     }
 
     // Gamepad access cutout
-    val gamepadAccessCutoutSizeY = 11.mm
+    val gamepadAccessCutoutSizeY = 20.mm
     val gamepadAccessCutoutSizeZ = 7.mm
     translate(
       y = (gamepadSizeY - gamepadAccessCutoutSizeY) / 2,
       z = holderThickness + gamepadZPaddingSizeZ + (gamepadSizeZ - gamepadAccessCutoutSizeZ) / 2,
     ) {
-      Cube(
-        x = holderSizeX,
-        y = gamepadAccessCutoutSizeY,
-        z = gamepadAccessCutoutSizeZ,
+      translate(
+        x = holderSizeX / 2,
+        z = gamepadAccessCutoutSizeZ / 2,
+      ) {
+        rotate(
+          y = 90.deg,
+        ) {
+          translate(
+            x = -gamepadAccessCutoutSizeZ / 2,
+            z = -holderSizeX / 2,
+          ) {
+            ExtrudedRoundedSquare(
+              x = gamepadAccessCutoutSizeZ,
+              y = gamepadAccessCutoutSizeY,
+              z = holderSizeX,
+              radius = 2.mm,
+            )
+          }
+        }
+      }
+    }
+
+    val logoWidth = holderSizeX / 1.1
+    val logoHeight = logoWidth / 13.5
+    val logoThickness = holderThickness / 3
+    // Logo 1
+    translate(
+      x = holderSizeX / 2,
+      y = -1.mm,
+      z = holderSizeZ - logoThickness,
+    ) {
+      TetrisLogo(
+        width = logoWidth,
+        thickness = logoThickness,
       )
     }
+
+    // Logo 2
+    translate(
+      x = holderSizeX / 2,
+      y = gamepadSizeY - logoHeight / 2 + holderThickness,
+      z = holderSizeZ - logoThickness,
+    ) {
+      rotate(z = 180.deg) {
+        TetrisLogo(
+          width = logoWidth,
+          thickness = logoThickness,
+        )
+      }
+    }
+
   }
 }
 
 fun main() {
-  openScad(SystemFileSystem.sink(Path(TMP_FOLDER, "PhoneGamepadHolder.scad")).buffered()) {
+  openScad(SystemFileSystem.sink(Path(TMP_FOLDER, "PhoneGamepadHolder.scad")).buffered(), .1, .1) {
     PhoneGamepadHolder()
   }
 }
