@@ -1,6 +1,6 @@
 [versions]
-kotlin = "2.4.20"
-compose = "1.12.2"
+kotlin = "2.5.0"
+compose = "1.13.0"
 k2o = "1.4.1"
 
 [plugins]
